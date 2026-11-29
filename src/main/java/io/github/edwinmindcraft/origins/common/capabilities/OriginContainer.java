@@ -13,6 +13,7 @@ import io.github.edwinmindcraft.apoli.api.power.configuration.ConfiguredPower;
 import io.github.edwinmindcraft.calio.api.registry.ICalioDynamicRegistryManager;
 import io.github.edwinmindcraft.origins.api.OriginsAPI;
 import io.github.edwinmindcraft.origins.api.capabilities.IOriginContainer;
+import io.github.edwinmindcraft.origins.api.event.OriginChangedEvent;
 import io.github.edwinmindcraft.origins.api.origin.IOriginCallbackPower;
 import io.github.edwinmindcraft.origins.api.origin.Origin;
 import io.github.edwinmindcraft.origins.api.origin.OriginLayer;
@@ -32,6 +33,7 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilitySerializable;
 import net.minecraftforge.common.util.Lazy;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -77,7 +79,9 @@ public class OriginContainer implements IOriginContainer, ICapabilitySerializabl
             return;
         }
         ResourceKey<Origin> previous = this.layers.put(layer, origin);
-        if (!Objects.equals(origin, previous) || !handlePowers) {
+        boolean changed = !Objects.equals(origin, previous);
+        if (changed || !handlePowers) {
+            boolean hadAllOriginsBefore = this.hadAllOrigins.get();
             if (handlePowers) {
                 IPowerContainer.get(this.player).ifPresent(container -> {
                     this.grantPowers(container, origin, originHolder.get());
@@ -88,9 +92,17 @@ public class OriginContainer implements IOriginContainer, ICapabilitySerializabl
                     this.hadAllOrigins.set(true);
                 if (this.player instanceof ServerPlayer sp)
                     ChoseOriginCriterion.INSTANCE.trigger(sp, origin);
+                if (changed)
+                    this.fireOriginChanged(layer, previous, origin, hadAllOriginsBefore);
             }
             this.synchronize();
         }
+    }
+
+    private void fireOriginChanged(@NotNull ResourceKey<OriginLayer> layer, @Nullable ResourceKey<Origin> previous, @NotNull ResourceKey<Origin> origin, boolean hadAllOriginsBefore) {
+        if (this.player.level().isClientSide())
+            return;
+        MinecraftForge.EVENT_BUS.post(new OriginChangedEvent(this.player, layer, previous, origin, this.getOrigins(), hadAllOriginsBefore, this.hasAllOrigins()));
     }
 
 	private void grantPowers(IPowerContainer container, @NotNull ResourceKey<Origin> origin, Holder<Origin> holder) {

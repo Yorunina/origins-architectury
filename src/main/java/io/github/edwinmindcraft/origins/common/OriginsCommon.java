@@ -13,6 +13,7 @@ import io.github.edwinmindcraft.origins.api.capabilities.IOriginContainer;
 import io.github.edwinmindcraft.origins.api.origin.Origin;
 import io.github.edwinmindcraft.origins.api.origin.OriginLayer;
 import io.github.edwinmindcraft.origins.api.registry.OriginsBuiltinRegistries;
+import io.github.edwinmindcraft.origins.common.compat.KubeJSBridge;
 import io.github.edwinmindcraft.origins.api.registry.OriginsDynamicRegistries;
 import io.github.edwinmindcraft.origins.common.data.LayerLoader;
 import io.github.edwinmindcraft.origins.common.data.OriginLoader;
@@ -86,6 +87,7 @@ public class OriginsCommon {
 		OriginsPowerTypes.register();
 		BadgeFactories.bootstrap();
 		BadgeManager.init();
+		KubeJSBridge.initialize();
 		mod.addListener(OriginsCommon::initializeDynamicRegistries);
 		mod.addListener(OriginsCommon::registerCapabilities);
 		mod.addListener(OriginsCommon::commonSetup);

@@ -1,6 +1,7 @@
 package io.github.apace100.origins.power;
 
 import io.github.edwinmindcraft.apoli.common.power.DummyPower;
+import io.github.edwinmindcraft.origins.common.power.KubeJSCallbackPower;
 import io.github.edwinmindcraft.origins.common.power.NoSlowdownPower;
 import io.github.edwinmindcraft.origins.common.power.WaterVisionPower;
 import io.github.edwinmindcraft.origins.common.registry.OriginRegisters;
@@ -15,6 +16,7 @@ public class OriginsPowerTypes {
 	public static final RegistryObject<NoSlowdownPower> NO_SLOWDOWN = OriginRegisters.POWER_FACTORIES.register("no_slowdown", NoSlowdownPower::new);
 	public static final RegistryObject<DummyPower> CONDUIT_POWER_ON_LAND = OriginRegisters.POWER_FACTORIES.register("conduit_power_on_land", DummyPower::new);
 	public static final RegistryObject<OriginsCallbackPower> ACTION_ON_CALLBACK = OriginRegisters.POWER_FACTORIES.register("action_on_callback", OriginsCallbackPower::new);
+	public static final RegistryObject<KubeJSCallbackPower> KUBEJS_CALLBACK = OriginRegisters.POWER_FACTORIES.register("kubejs_callback", KubeJSCallbackPower::new);
 
 	public static void register() {}
 }
