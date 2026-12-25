@@ -241,7 +241,7 @@ public class OriginsEventHandler {
 			if (powers.size() != originalPowers.size()) {
 				event.setNewEntry(new Origin(ImmutableList.of(HolderSet.direct(ImmutableList.copyOf(powers))), original.getIcon(), original.isUnchoosable(),
 						original.getOrder(), original.getImpact(), original.getName(), original.getDescription(),
-						original.getUpgrades(), original.isSpecial()));
+						original.getUpgrades(), original.isSpecial(), original.getTextureIcon()));
 			}
 		}
 	}

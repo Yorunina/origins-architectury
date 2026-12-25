@@ -44,6 +44,7 @@ public class Origin {
     private final Component description;
     private final Set<OriginUpgrade> upgrades;
     private final boolean special;
+    private final Optional<OriginTextureIcon> textureIcon;
 
     public static final Codec<Holder<Origin>> HOLDER_REFERENCE = CalioCodecHelper.holderRef(OriginsDynamicRegistries.ORIGINS_REGISTRY, SerializableDataTypes.IDENTIFIER);
 
@@ -56,7 +57,8 @@ public class Origin {
             CalioCodecHelper.COMPONENT_CODEC.fieldOf("name").forGetter(Origin::getName),
             CalioCodecHelper.COMPONENT_CODEC.fieldOf("description").forGetter(Origin::getDescription),
             CalioCodecHelper.setOf(OriginUpgrade.CODEC).fieldOf("upgrades").forGetter(Origin::getUpgrades),
-            CalioCodecHelper.optionalField(CalioCodecHelper.BOOL, "special", false).forGetter(Origin::isSpecial)
+            CalioCodecHelper.optionalField(CalioCodecHelper.BOOL, "special", false).forGetter(Origin::isSpecial),
+            CalioCodecHelper.optionalField(OriginTextureIcon.CODEC, "texture_icon").forGetter(Origin::getTextureIcon)
     ).apply(instance, Origin::new));
 
     public static final CodecSet<Origin> CODEC_SET = CalioCodecHelper.forDynamicRegistry(OriginsDynamicRegistries.ORIGINS_REGISTRY, SerializableDataTypes.IDENTIFIER, CODEC);
@@ -66,7 +68,7 @@ public class Origin {
     }
 
     public Origin(Collection<HolderSet<ConfiguredPower<?, ?>>> powers, ItemStack icon, boolean unchoosable, int order, Impact impact,
-                  Component name, Component description, Set<OriginUpgrade> upgrades, boolean special) {
+                  Component name, Component description, Set<OriginUpgrade> upgrades, boolean special, Optional<OriginTextureIcon> textureIcon) {
         this.powers = ImmutableList.copyOf(powers);
         this.icon = icon;
         this.unchoosable = unchoosable;
@@ -76,10 +78,16 @@ public class Origin {
         this.description = description;
         this.upgrades = ImmutableSet.copyOf(upgrades);
         this.special = special;
+        this.textureIcon = textureIcon != null ? textureIcon : Optional.empty();
+    }
+
+    public Origin(Collection<HolderSet<ConfiguredPower<?, ?>>> powers, ItemStack icon, boolean unchoosable, int order, Impact impact,
+                  Component name, Component description, Set<OriginUpgrade> upgrades, boolean special) {
+        this(powers, icon, unchoosable, order, impact, name, description, upgrades, special, Optional.empty());
     }
 
     public Origin(Collection<HolderSet<ConfiguredPower<?, ?>>> powers, ItemStack icon, boolean unchoosable, int order, Impact impact, Component name, Component description, Set<OriginUpgrade> upgrades) {
-        this(powers, icon, unchoosable, order, impact, name, description, upgrades, false);
+        this(powers, icon, unchoosable, order, impact, name, description, upgrades, false, Optional.empty());
     }
 
     public Origin cleanup(ICalioDynamicRegistryManager manager) {
@@ -108,7 +116,8 @@ public class Origin {
                 this.getName(),
                 this.getDescription(),
                 this.getUpgrades(),
-                this.isSpecial());
+                this.isSpecial(),
+                this.getTextureIcon());
     }
 
     public List<HolderSet<ConfiguredPower<?, ?>>> getPowers() {
@@ -125,6 +134,10 @@ public class Origin {
 
     public ItemStack getIcon() {
         return this.icon;
+    }
+
+    public Optional<OriginTextureIcon> getTextureIcon() {
+        return this.textureIcon;
     }
 
     public boolean isUnchoosable() {

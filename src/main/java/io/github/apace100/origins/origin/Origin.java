@@ -4,6 +4,7 @@ import io.github.apace100.apoli.power.PowerType;
 import io.github.apace100.origins.component.OriginComponent;
 import io.github.edwinmindcraft.origins.api.OriginsAPI;
 import io.github.edwinmindcraft.origins.api.capabilities.IOriginContainer;
+import io.github.edwinmindcraft.origins.api.origin.OriginTextureIcon;
 import io.github.edwinmindcraft.origins.common.registry.OriginRegisters;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.network.chat.Component;
@@ -129,6 +130,11 @@ public class Origin {
 	@Deprecated
 	public ItemStack getDisplayItem() {
 		return this.getWrapped().getIcon();
+	}
+
+	@Deprecated
+	public Optional<OriginTextureIcon> getTextureIcon() {
+		return this.getWrapped().getTextureIcon();
 	}
 
 	@Deprecated

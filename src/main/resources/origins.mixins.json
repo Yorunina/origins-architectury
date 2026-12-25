@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8.4",
   "package": "io.github.apace100.origins.mixin",
+  "plugin": "io.github.apace100.origins.mixin.OriginsMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "ConduitOnLandMixin",
@@ -14,6 +15,7 @@
     "forge.ModifyPlayerSpawnPowerMixin"
   ],
   "client": [
+    "AltOriginGuiCompatMixin",
     "DrawContextAccessor",
     "WaterVisibilityMixin"
   ],

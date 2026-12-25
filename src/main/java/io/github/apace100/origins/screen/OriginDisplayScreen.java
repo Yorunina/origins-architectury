@@ -11,6 +11,7 @@ import io.github.edwinmindcraft.apoli.api.power.configuration.ConfiguredPower;
 import io.github.edwinmindcraft.origins.api.OriginsAPI;
 import io.github.edwinmindcraft.origins.api.origin.Origin;
 import io.github.edwinmindcraft.origins.api.origin.OriginLayer;
+import io.github.edwinmindcraft.origins.client.OriginIconRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -249,10 +250,10 @@ public class OriginDisplayScreen extends Screen {
 	}
 
 	private void renderOriginName(GuiGraphics graphics) {
-		FormattedText originName = this.font.substrByWidth(this.getCurrentOrigin().get().getName(), windowWidth - 36);
+		Origin currentOrigin = this.getCurrentOrigin().get();
+		FormattedText originName = this.font.substrByWidth(currentOrigin.getName(), windowWidth - 36);
 		graphics.drawString(this.font, originName.getString(), this.guiLeft + 39, this.guiTop + 19, 0xFFFFFF);
-		ItemStack is = this.getCurrentOrigin().get().getIcon();
-		graphics.renderItem(is, this.guiLeft + 15, this.guiTop + 15);
+		OriginIconRenderer.render(graphics, currentOrigin, this.guiLeft + 15, this.guiTop + 15);
 	}
 
 	private void renderWindowBackground(GuiGraphics graphics, int offsetYStart, int offsetYEnd) {

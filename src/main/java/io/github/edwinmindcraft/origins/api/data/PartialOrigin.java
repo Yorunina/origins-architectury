@@ -13,6 +13,7 @@ import io.github.edwinmindcraft.apoli.api.ApoliAPI;
 import io.github.edwinmindcraft.apoli.api.power.configuration.ConfiguredPower;
 import io.github.edwinmindcraft.apoli.api.registry.ApoliDynamicRegistries;
 import io.github.edwinmindcraft.origins.api.origin.Origin;
+import io.github.edwinmindcraft.origins.api.origin.OriginTextureIcon;
 import io.github.edwinmindcraft.origins.api.origin.OriginUpgrade;
 import io.github.edwinmindcraft.origins.api.util.JsonUtils;
 import net.minecraft.core.HolderSet;
@@ -31,6 +32,8 @@ import org.jetbrains.annotations.Nullable;
 import java.lang.reflect.Type;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public record PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powers,
@@ -39,7 +42,18 @@ public record PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powe
 							@Nullable Impact impact, @Nullable String name,
 							@Nullable String description,
 							@NotNull Set<OriginUpgrade> upgrades,
-							int loadingOrder) {
+							int loadingOrder,
+							@Nullable OriginTextureIcon textureIcon) {
+
+	public PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powers,
+						 @Nullable ItemStack icon, @Nullable Boolean unchoosable,
+						 @Nullable Integer order,
+						 @Nullable Impact impact, @Nullable String name,
+						 @Nullable String description,
+						 @NotNull Set<OriginUpgrade> upgrades,
+						 int loadingOrder) {
+		this(powers, icon, unchoosable, order, impact, name, description, upgrades, loadingOrder, null);
+	}
 
 	public Origin create(ResourceLocation name) {
 		return new Origin(
@@ -50,7 +64,9 @@ public record PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powe
 				this.impact() != null ? this.impact() : Impact.NONE,
 				Component.translatable(this.name() != null ? this.name() : "origin." + name.getNamespace() + "." + name.getPath() + ".name"),
 				Component.translatable(this.description() != null ? this.description() : "origin." + name.getNamespace() + "." + name.getPath() + ".description"),
-				ImmutableSet.copyOf(this.upgrades()));
+				ImmutableSet.copyOf(this.upgrades()),
+				false,
+				Optional.ofNullable(this.textureIcon()));
 	}
 
 	public enum Serializer implements JsonSerializer<PartialOrigin>, JsonDeserializer<PartialOrigin> {
@@ -64,8 +80,17 @@ public record PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powe
 				builder.powers(root.getAsJsonArray("powers"));
 			if (root.has("icon")) {
 				JsonElement icon = root.get("icon");
-				ItemStack read = CompatibilityDataTypes.ITEM_OR_ITEM_STACK.read(icon);
-				if (read != null) builder.icon(read);
+				if (icon.isJsonObject() && icon.getAsJsonObject().has("texture")) {
+					JsonObject iconObject = icon.getAsJsonObject();
+					builder.textureIcon(OriginTextureIcon.fromJson(iconObject));
+					if (iconObject.has("item")) {
+						ItemStack fallback = CompatibilityDataTypes.ITEM_OR_ITEM_STACK.read(iconObject);
+						if (fallback != null) builder.icon(fallback);
+					}
+				} else {
+					ItemStack read = CompatibilityDataTypes.ITEM_OR_ITEM_STACK.read(icon);
+					if (read != null) builder.icon(read);
+				}
 			}
 			JsonUtils.getOptional(root, "unchoosable", GsonHelper::getAsBoolean).ifPresent(builder::unchoosable);
 			JsonUtils.getOptional(root, "order", GsonHelper::getAsInt).ifPresent(builder::order);
@@ -88,7 +113,24 @@ public record PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powe
 			if (powers.result().isEmpty())
 				throw new IllegalArgumentException("Failed to generate power list: " + powers.error().orElseThrow().message());
 			root.add("powers", powers.result().get());
-			if (src.icon() != null) root.add("icon", CompatibilityDataTypes.ITEM_OR_ITEM_STACK.write(src.icon()));
+			if (src.textureIcon() != null) {
+				JsonObject iconObj = src.textureIcon().toJson();
+				if (src.icon() != null && !src.icon().isEmpty()) {
+					JsonElement itemJson = CompatibilityDataTypes.ITEM_OR_ITEM_STACK.write(src.icon());
+					if (itemJson.isJsonObject()) {
+						for (Map.Entry<String, JsonElement> entry : itemJson.getAsJsonObject().entrySet()) {
+							if (!iconObj.has(entry.getKey())) {
+								iconObj.add(entry.getKey(), entry.getValue());
+							}
+						}
+					} else if (itemJson.isJsonPrimitive()) {
+						iconObj.add("item", itemJson);
+					}
+				}
+				root.add("icon", iconObj);
+			} else if (src.icon() != null) {
+				root.add("icon", CompatibilityDataTypes.ITEM_OR_ITEM_STACK.write(src.icon()));
+			}
 			if (src.unchoosable() != null) root.addProperty("unchoosable", src.unchoosable());
 			if (src.order() != null) root.addProperty("order", src.order());
 			if (src.impact() != null) root.addProperty("impact", src.impact().ordinal());
@@ -108,6 +150,7 @@ public record PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powe
 		private final ImmutableSet.Builder<OriginUpgrade> upgrades = ImmutableSet.builder();
 
 		private ItemStack icon;
+		private OriginTextureIcon textureIcon;
 		private Boolean unchoosable;
 		private Integer order;
 		private Impact impact;
@@ -142,6 +185,18 @@ public record PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powe
 		@Contract("_ -> this")
 		public Builder icon(@Nullable ItemStack icon) {
 			this.icon = icon;
+			return this;
+		}
+
+		@Contract("_ -> this")
+		public Builder textureIcon(@Nullable OriginTextureIcon textureIcon) {
+			this.textureIcon = textureIcon;
+			return this;
+		}
+
+		@Contract("_ -> this")
+		public Builder textureIcon(@Nullable ResourceLocation texture) {
+			this.textureIcon = texture != null ? OriginTextureIcon.fullTexture(texture) : null;
 			return this;
 		}
 
@@ -193,6 +248,6 @@ public record PartialOrigin(@NotNull List<HolderSet<ConfiguredPower<?, ?>>> powe
 			return this;
 		}
 
-		public PartialOrigin build() {return new PartialOrigin(this.powers.build(), this.icon, this.unchoosable, this.order, this.impact, this.name, this.description, this.upgrades.build(), this.loadingOrder);}
+		public PartialOrigin build() {return new PartialOrigin(this.powers.build(), this.icon, this.unchoosable, this.order, this.impact, this.name, this.description, this.upgrades.build(), this.loadingOrder, this.textureIcon);}
 	}
 }
