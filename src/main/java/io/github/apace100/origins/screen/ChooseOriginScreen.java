@@ -45,7 +45,10 @@ public class ChooseOriginScreen extends OriginDisplayScreen {
 		this.originSelection = new ArrayList<>(10);
 		Player player = Minecraft.getInstance().player;
 		Holder<OriginLayer> currentLayer = layerList.get(currentLayerIndex);
-		currentLayer.value().origins(Objects.requireNonNull(player)).forEach(origin -> {
+		var registry = OriginsAPI.getOriginsRegistry();
+		currentLayer.value().origins(Objects.requireNonNull(player)).forEach(entry -> {
+			Holder<Origin> origin = entry.unwrapKey().flatMap(registry::getHolder).orElse(null);
+			if (origin == null) origin = entry;
 			if (origin.isBound() && origin.value().isChoosable()) {
 				ItemStack displayItem = origin.value().getIcon();
 				if (displayItem.getItem() == Items.PLAYER_HEAD) {
